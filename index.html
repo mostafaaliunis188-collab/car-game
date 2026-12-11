@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>NEON RACER 3D</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Cairo:wght@400;700;900&display=swap');
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#050914;color:#fff;font-family:Cairo,Arial,sans-serif;touch-action:none}
+canvas{display:block}#hud{position:absolute;inset:0;pointer-events:none;display:none}
+.panel{background:linear-gradient(135deg,rgba(8,16,34,.88),rgba(15,25,48,.72));border:1px solid rgba(60,220,255,.35);box-shadow:0 0 22px rgba(0,180,255,.12);border-radius:14px;padding:10px 16px;backdrop-filter:blur(8px)}
+#topbar{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;direction:ltr}
+.stat{min-width:90px;text-align:center;font-family:Orbitron,Cairo,sans-serif;font-size:12px;color:#8feaff}.stat b{display:block;font-size:22px;color:white}
+#nitroWrap{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);width:min(280px,55vw);text-align:center}
+#nitroBar{height:10px;border-radius:9px;background:#16233b;border:1px solid #39dfff;overflow:hidden;margin-top:5px}
+#nitroFill{height:100%;width:100%;background:linear-gradient(90deg,#00d9ff,#b5fbff);box-shadow:0 0 12px #00d9ff}
+#controls{position:absolute;bottom:18px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:auto;direction:ltr}
+.ctrl{width:68px;height:68px;border:1px solid rgba(90,230,255,.6);background:rgba(8,20,40,.65);color:#fff;border-radius:50%;font-size:25px;font-weight:bold;touch-action:none;user-select:none}
+.ctrl:active{background:#00bde8}.cluster{display:flex;gap:12px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(12,30,56,.55),rgba(2,5,12,.93));padding:16px}
+.screen{width:min(560px,96vw);max-height:92vh;overflow:auto;text-align:center;padding:24px;border:1px solid rgba(38,220,255,.45);border-radius:22px;background:linear-gradient(145deg,rgba(8,18,38,.96),rgba(13,10,31,.95));box-shadow:0 0 40px rgba(0,190,255,.15)}
+.logo{font-family:Orbitron,Cairo,sans-serif;font-size:clamp(30px,7vw,54px);font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 0 18px #00cfff}.logo span{color:#00e5ff}
+.subtitle{color:#9db9d8;margin:5px 0 20px}.btn{border:0;border-radius:11px;padding:12px 18px;margin:6px;background:linear-gradient(100deg,#00bfe8,#436bff);color:#fff;font-family:Cairo,sans-serif;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 5px 18px rgba(0,180,255,.22)}.btn.secondary{background:linear-gradient(100deg,#202d48,#39435c);border:1px solid #536987}.btn.gold{background:linear-gradient(100deg,#b97800,#ffdc59);color:#241500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.carCard{border:1px solid #304966;border-radius:12px;padding:12px;background:#0b1629}.carCard.selected{border-color:#00e5ff;box-shadow:0 0 12px #00a9d855}.carName{font-family:Orbitron,sans-serif;color:#8deeff;font-size:13px}.carInfo{font-size:12px;color:#9cb3ce;margin:6px}.small{font-size:12px;color:#9db6d3}
+.difficulty{display:flex;justify-content:center;gap:8px;margin:14px 0;flex-wrap:wrap}.diffBtn{padding:9px 15px;border-radius:10px;border:1px solid #425875;background:#111d32;color:#d6e8ff;font-family:Cairo,sans-serif;font-weight:900;cursor:pointer}.diffBtn.active{border-color:#00e5ff;background:linear-gradient(120deg,#006b8a,#253d87);box-shadow:0 0 14px #00bfe855;color:#fff}.rewardTitle{font-size:30px;color:#ffe16b;font-weight:900;text-shadow:0 0 20px #ffb800}.hidden{display:none!important}
+@media(max-width:600px){.panel{padding:8px 10px}.stat{min-width:68px;font-size:10px}.stat b{font-size:17px}.ctrl{width:60px;height:60px}.screen{padding:18px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="topbar">
+  <div class="panel stat">SCORE<b id="score">0</b></div>
+  <div class="panel stat">SPEED<b id="speed">0</b><span>KM/H</span></div>
+  <div class="panel stat">COINS<b id="coins">0</b></div>
+  <div class="panel stat">BEST<b id="best">0</b></div>
+ </div>
+ <div id="nitroWrap" class="panel"><span style="font-family:Orbitron;color:#8feaff">NITRO</span><div id="nitroBar"><div id="nitroFill"></div></div></div>
+ <div id="controls">
+  <div class="cluster"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+  <div class="cluster"><button class="ctrl" id="brake">▼</button><button class="ctrl" id="nitro">⚡</button></div>
+ </div>
+</div>
+<div id="overlay">
+ <div class="screen" id="mainMenu">
+  <div class="logo">NEON <span>RACER</span></div><div class="subtitle">3D STREET RACING • DRIVE YOUR LEGEND</div>
+  <p>Race through the city, collect coins, and unlock faster cars!</p>
+  <div style="font-weight:900;color:#9deeff">Choose Difficulty</div>
+  <div class="difficulty"><button class="diffBtn" data-difficulty="easy" id="easyBtn">🟢 Easy</button><button class="diffBtn active" data-difficulty="normal" id="normalBtn">🟡 Normal</button><button class="diffBtn" data-difficulty="hard" id="hardBtn">🔴 Hard</button></div>
+  <p class="small" id="difficultyDescription">Normal: Medium speed and balanced traffic.</p>
+  <button class="btn" id="play">▶ START RACE</button><br>
+  <button class="btn secondary" id="garageBtn">🚘 GARAGE</button>
+  <button class="btn secondary" id="rewardsBtn">🏆 REWARDS</button>
+  <p class="small">Controls: ← → or A / D • Nitro: Space or Shift • Brake: ↓ or S</p>
+ </div>
+ <div class="screen hidden" id="garage">
+  <div class="logo" style="font-size:32px">GARAGE</div><p>Coins: <b id="garageCoins">0</b></p>
+  <div class="grid" id="carGrid"></div>
+  <button class="btn secondary" id="garageBack">↩ BACK</button>
+ </div>
+ <div class="screen hidden" id="rewards">
+  <div class="logo" style="font-size:32px">REWARDS</div><p>Milestone rewards every 1000 points</p>
+  <div style="text-align:right;line-height:2">1000 — Nitro Boost ⚡<br>2000 — Faster car 🏎️<br>3000 — 500 Gold Coins 🪙<br>4000 — Supercar 🔓<br>Every 1000 — Mystery Reward 🎁</div>
+  <button class="btn secondary" id="rewardsBack">↩ BACK</button>
+ </div>
+ <div class="screen hidden" id="rewardPopup">
+  <div class="rewardTitle">🎉 REWARD UNLOCKED!</div><h2 id="rewardText">Nitro Boost</h2><p id="rewardSub">Great job! You reached a new milestone.</p>
+  <button class="btn gold" id="rewardContinue">CONTINUE RACE</button>
+ </div>
+ <div class="screen hidden" id="gameOver">
+  <div class="logo" style="font-size:32px">RACE OVER</div><h2>💥 CRASHED!</h2><p>Score: <b id="finalScore">0</b></p><p>Coins collected: <b id="finalCoins">0</b></p>
+  <button class="btn" id="restart">↻ TRY AGAIN</button><button class="btn secondary" id="home">MAIN MENU</button>
+ </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x081326);scene.fog=new THREE.Fog(0x081326,45,190);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,260);camera.position.set(0,5.5,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bcaff,0x202030,2));
+const sun=new THREE.DirectionalLight(0xffe4bf,2.4);sun.position.set(-8,18,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const roadMat=new THREE.MeshStandardMaterial({color:0x252a33,roughness:.88}),lineMat=new THREE.MeshStandardMaterial({color:0xe6edf3,emissive:0x111111}),groundMat=new THREE.MeshStandardMaterial({color:0x111c20,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,240),roadMat);road.rotation.x=-Math.PI/2;road.position.z=-85;road.receiveShadow=true;scene.add(road);
+const edgeMat=new THREE.MeshStandardMaterial({color:0x00c9ff,emissive:0x003d66});
+for(let x of [-6.15,6.15]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.04,240),edgeMat);edge.position.set(x,.02,-85);scene.add(edge)}
+const dashes=[];for(let laneLine of [-2,2])for(let i=0;i<30;i++){let m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3),lineMat);m.position.set(laneLine,.025,-i*8);scene.add(m);dashes.push(m)}
+const city=[];function makeBuilding(x,z){let h=6+Math.random()*22,w=3+Math.random()*4,dep=4+Math.random()*5;let mat=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.58+Math.random()*.12,.28,.13+Math.random()*.13),roughness:.7,emissive:0x071322});let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,dep),mat);b.position.set(x,h/2,z);b.castShadow=true;scene.add(b);city.push(b);
+ // illuminated windows, lightweight flat rows
+ let winMat=new THREE.MeshBasicMaterial({color:Math.random()>.5?0x49cfff:0xffd477});for(let y=2;y<h-1;y+=2.8){for(let xx=-w/2+.55;xx<w/2-.25;xx+=1.2){let win=new THREE.Mesh(new THREE.PlaneGeometry(.45,.65),winMat);win.position.set(x+xx,y,z-dep/2-.012);scene.add(win);city.push(win)}}}
+for(let side of [-1,1])for(let i=0;i<25;i++)makeBuilding(side*(10+Math.random()*12),-i*10-10);
+const treeParts=[];
+const treeMat=new THREE.MeshStandardMaterial({color:0x176b48,roughness:1});
+function tree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.15,.24,1.5,6),new THREE.MeshStandardMaterial({color:0x6c4428}));t.position.set(x,.75,z);scene.add(t);let c=new THREE.Mesh(new THREE.ConeGeometry(1.15,2.8,7),treeMat);c.position.set(x,2.6,z);scene.add(c);treeParts.push(t,c)}
+for(let s of [-1,1])for(let i=0;i<22;i++)tree(s*(7+Math.random()*2),-i*11-6);
+const cars=[];
+const carSpecs=[
+{name:'Street GT',color:0x00bfe9,cost:0,unlock:0,speed:1},
+{name:'Night Runner',color:0xff3d70,cost:650,unlock:2000,speed:1.13},
+{name:'Gold Phantom',color:0xffc928,cost:1300,unlock:3000,speed:1.22},
+{name:'Supercar X',color:0x8b55ff,cost:2200,unlock:4000,speed:1.38},
+{name:'Emerald V12',color:0x35e58a,cost:3200,unlock:6000,speed:1.48}
+];
+let owned=[true,false,false,false,false],selected=0,bankCoins=0;
+const unlockedMilestones=new Set();
+function buildCar(color,scale=1){const group=new THREE.Group();const paint=new THREE.MeshStandardMaterial({color,metalness:.72,roughness:.25});const dark=new THREE.MeshStandardMaterial({color:0x10151d,metalness:.3,roughness:.4});const glass=new THREE.MeshStandardMaterial({color:0x17364d,metalness:.6,roughness:.15});
+ let body=new THREE.Mesh(new THREE.BoxGeometry(1.75*scale,.55*scale,3.4*scale),paint);body.position.y=.62*scale;body.castShadow=true;group.add(body);
+ let hood=new THREE.Mesh(new THREE.BoxGeometry(1.65*scale,.22*scale,1.05*scale),paint);hood.position.set(0,.88*scale,-1.05*scale);group.add(hood);
+ let cabin=new THREE.Mesh(new THREE.BoxGeometry(1.25*scale,.55*scale,1.45*scale),glass);cabin.position.set(0,1.08*scale,.15*scale);cabin.castShadow=true;group.add(cabin);
+ let roof=new THREE.Mesh(new THREE.BoxGeometry(1.18*scale,.12*scale,.9*scale),paint);roof.position.set(0,1.38*scale,.18*scale);group.add(roof);
+ for(let x of [-.92,.92])for(let z of [-1.05,1.05]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.38*scale,.38*scale,.25*scale,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.38*scale,z);wheel.castShadow=true;group.add(wheel);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.16*scale,.27*scale,12),new THREE.MeshStandardMaterial({color:0x9ba8b8,metalness:.8}));hub.rotation.z=Math.PI/2;hub.position.set(x,.38*scale,z);group.add(hub)}
+ let frontLight=new THREE.Mesh(new THREE.BoxGeometry(.42*scale,.12*scale,.08*scale),new THREE.MeshBasicMaterial({color:0xa7f6ff}));frontLight.position.set(-.5*scale,.68*scale,-1.72*scale);group.add(frontLight);let f2=frontLight.clone();f2.position.x=.5*scale;group.add(f2);
+ let rear=new THREE.Mesh(new THREE.BoxGeometry(.42*scale,.12*scale,.08*scale),new THREE.MeshBasicMaterial({color:0xff2048}));rear.position.set(-.5*scale,.68*scale,1.72*scale);group.add(rear);let r2=rear.clone();r2.position.x=.5*scale;group.add(r2);
+ return group}
+const player=buildCar(carSpecs[0].color,1);player.position.set(0,0,3);scene.add(player);
+function createTraffic(laneOverride=null){let car=buildCar([0xff552e,0xf4f5f7,0x52db89,0xffcc36,0x36a8ff,0xff55dd][Math.floor(Math.random()*6)],.92);let lane=laneOverride===null?[-4,0,4][Math.floor(Math.random()*3)]:laneOverride;car.position.set(lane,0,-100-Math.random()*50);scene.add(car);cars.push({mesh:car,lane,speed:12+Math.random()*10})}
+const pickups=[];function createCoin(){let m=new THREE.Mesh(new THREE.TorusGeometry(.48,.13,8,16),new THREE.MeshStandardMaterial({color:0xffd447,metalness:.85,roughness:.2,emissive:0x6b3c00}));m.position.set([-4,0,4][Math.floor(Math.random()*3)],1.1,-110-Math.random()*45);m.rotation.x=Math.PI/2;scene.add(m);pickups.push(m)}
+let difficulty='normal';const difficultySettings={easy:{speed:0.82,spawn:1.95,clusters:1,collision:1.25},normal:{speed:1,spawn:1.25,clusters:1,collision:1.4},hard:{speed:1.28,spawn:.78,clusters:2,collision:1.58}};let running=false,pausedReward=false,score=0,runCoins=0,speed=25,nitro=100,nitroActive=false,dist=0,spawnTimer=0,coinTimer=0,lastMilestone=0,elapsedTime=0,highScore=Number(localStorage.getItem('neonHigh')||0);
+$('best').textContent=highScore;$('coins').textContent=bankCoins;
+let laneIndex=1,targetX=0,velocityX=0;
+function setScreen(id){['mainMenu','garage','rewards','rewardPopup','gameOver'].forEach(k=>$(k).classList.toggle('hidden',k!==id));$('overlay').style.display='flex'}
+function updateGarage(){ $('garageCoins').textContent=bankCoins;$('carGrid').innerHTML='';carSpecs.forEach((c,i)=>{let el=document.createElement('div');el.className='carCard'+(selected===i?' selected':'');el.innerHTML=`<div style="height:25px;border-radius:8px;background:${'#'+c.color.toString(16).padStart(6,'0')};box-shadow:0 0 16px ${'#'+c.color.toString(16).padStart(6,'0')}"></div><div class="carName">${c.name}</div><div class="carInfo">Speed x${c.speed.toFixed(2)}<br>${owned[i]?'Owned':`Cost: ${c.cost} coins`}</div><button class="btn ${owned[i]?'secondary':'gold'}" style="font-size:12px;padding:7px 10px;margin:3px">${owned[i]?(selected===i?'Selected':'Select'):'Buy'}</button>`;el.querySelector('button').onclick=()=>{if(owned[i]){selected=i;changePlayerCar();updateGarage()}else if(bankCoins>=c.cost){bankCoins-=c.cost;owned[i]=true;selected=i;changePlayerCar();updateGarage()}else{el.querySelector('.carInfo').innerHTML='Not enough coins!';};};$('carGrid').appendChild(el)})}
+function changePlayerCar(){applyCar();}
+// replace function to keep stable player object: transfer car parts from generated group
+function applyCar(){while(player.children.length)player.remove(player.children[0]);let temp=buildCar(carSpecs[selected].color,1);while(temp.children.length)player.add(temp.children[0]);}
+function selectDifficulty(level){difficulty=level;document.querySelectorAll('.diffBtn').forEach(b=>b.classList.toggle('active',b.dataset.difficulty===level));const descriptions={easy:'Easy: Lower speed and fewer traffic obstacles.',normal:'Normal: Medium speed and balanced traffic.',hard:'Hard: Faster car, more closely spaced obstacles, and a higher chance of collision.'};$('difficultyDescription').textContent=descriptions[level]}document.querySelectorAll('.diffBtn').forEach(b=>b.onclick=()=>selectDifficulty(b.dataset.difficulty));selectDifficulty('normal');
+$('play').onclick=startGame;$('garageBtn').onclick=()=>{updateGarage();setScreen('garage')};$('rewardsBtn').onclick=()=>setScreen('rewards');$('garageBack').onclick=()=>setScreen('mainMenu');$('rewardsBack').onclick=()=>setScreen('mainMenu');
+$('rewardContinue').onclick=()=>{$('overlay').style.display='none';pausedReward=false;running=true};
+$('restart').onclick=startGame;$('home').onclick=()=>{running=false;$('hud').style.display='none';setScreen('mainMenu')};
+function startGame(){applyCar();score=0;runCoins=0;elapsedTime=0;speed=25*difficultySettings[difficulty].speed;nitro=100;dist=0;spawnTimer=0;coinTimer=0;lastMilestone=0;laneIndex=1;targetX=0;velocityX=0;cars.forEach(c=>scene.remove(c.mesh));cars.length=0;pickups.forEach(p=>scene.remove(p));pickups.length=0;player.position.set(0,0,3);$('overlay').style.display='none';$('hud').style.display='block';running=true;pausedReward=false}
+function gameOver(){running=false;$('hud').style.display='none';$('finalScore').textContent=Math.floor(score);$('finalCoins').textContent=runCoins;bankCoins+=runCoins;$('coins').textContent=bankCoins;setScreen('gameOver')}
+function showReward(m){running=false;pausedReward=true;let rewardText,rewardSub;if(m===1000){rewardText='⚡ Nitro Boost';nitro=100;rewardSub='Nitro fully recharged!'}else if(m===2000){owned[1]=true;rewardText='🏎️ Night Runner';rewardSub='A faster car is now available in the Garage!'}else if(m===3000){bankCoins+=500;rewardText='🪙 500 Gold Coins';rewardSub='500 Gold Coins added to your balance!'}else if(m===4000){owned[3]=true;rewardText='🔓 Supercar X';rewardSub='The new Supercar has been unlocked!'}else{let prize=Math.random();if(prize<.45){bankCoins+=250;rewardText='🎁 Mystery: 250 Coins';rewardSub='A great random reward!'}else if(prize<.75){nitro=Math.min(100,nitro+50);rewardText='🎁 Mystery: Nitro';rewardSub='You got an extra Nitro charge!'}else{runCoins+=100;rewardText='🎁 Mystery: Bonus Coins';rewardSub='100 عملة bonus!'}}$('rewardText').textContent=rewardText;$('rewardSub').textContent=rewardSub;$('overlay').style.display='flex';setScreen('rewardPopup')}
+function updateHud(){$('score').textContent=Math.floor(score);$('speed').textContent=Math.floor(speed*3.6);$('coins').textContent=bankCoins+runCoins;$('best').textContent=highScore;$('nitroFill').style.width=nitro+'%'}
+function moveLane(d){laneIndex=Math.max(0,Math.min(2,laneIndex+d));targetX=(laneIndex-1)*4}
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();if(!running)return;if(e.code==='ArrowLeft'||e.code==='KeyA')moveLane(-1);if(e.code==='ArrowRight'||e.code==='KeyD')moveLane(1);if(e.code==='Space'||e.code==='ShiftLeft')nitroActive=true});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space'||e.code==='ShiftLeft')nitroActive=false});
+function bindHold(id,fn,up){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();fn()});if(up)el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up||(()=>{}));}
+bindHold('left',()=>moveLane(-1));bindHold('right',()=>moveLane(1));bindHold('brake',()=>{keys.brake=true},()=>keys.brake=false);bindHold('nitro',()=>nitroActive=true,()=>nitroActive=false);
+let audioCtx;function sound(freq,duration=.12,type='sine'){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.035,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration)}catch(e){}}
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.045);last=now;
+ if(running){elapsedTime+=dt;let mult=carSpecs[selected].speed;let progressiveBase=25+Math.min(28,elapsedTime*.55);if(nitroActive&&nitro>0){speed=Math.min(78,speed+35*dt);nitro=Math.max(0,nitro-28*dt)}else{speed+=(progressiveBase*mult*difficultySettings[difficulty].speed-speed)*.8*dt;if(keys.brake||keys.ArrowDown||keys.KeyS)speed=Math.max(12,speed-30*dt);nitro=Math.min(100,nitro+5*dt)}
+ dist+=speed*dt;score+=speed*dt*.75;spawnTimer+=dt;coinTimer+=dt;
+ player.position.x+=(targetX-player.position.x)*Math.min(1,dt*7);player.rotation.y=-(targetX-player.position.x)*.04;player.position.y=Math.sin(now*.012)*.025;
+ dashes.forEach(m=>{m.position.z+=speed*dt;if(m.position.z>8)m.position.z=-230});
+ city.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>15)o.position.z=-250-Math.random()*30});
+ treeParts.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>12)o.position.z=-245-Math.random()*25});
+ let spawnInterval=Math.max(difficulty==='hard'?.48:(difficulty==='normal'?.72:1.15),difficultySettings[difficulty].spawn-score/22000);if(spawnTimer>spawnInterval){spawnTimer=0;let lanes=[-4,0,4].sort(()=>Math.random()-.5);let count=difficultySettings[difficulty].clusters;if(difficulty==='normal'&&Math.random()<.22)count=2;if(difficulty==='easy'&&Math.random()<.12)count=2;for(let i=0;i<count;i++)createTraffic(lanes[i]);}
+ if(coinTimer>1.15){coinTimer=0;createCoin()}
+ cars.forEach(c=>{c.mesh.position.z+=Math.max(10,speed-c.speed)*dt+speed*.35*dt;if(c.mesh.position.z>10){scene.remove(c.mesh);cars.splice(cars.indexOf(c),1)}if(Math.abs(c.mesh.position.x-player.position.x)<difficultySettings[difficulty].collision&&Math.abs(c.mesh.position.z-player.position.z)<2.2)gameOver()});
+ pickups.forEach(p=>{p.position.z+=speed*dt;p.rotation.z+=dt*3;if(p.position.z>10){scene.remove(p);pickups.splice(pickups.indexOf(p),1)}if(Math.abs(p.position.x-player.position.x)<1.25&&Math.abs(p.position.z-player.position.z)<1.8){runCoins+=25;sound(880,.08,'triangle');scene.remove(p);pickups.splice(pickups.indexOf(p),1)}});
+ let milestone=Math.floor(score/1000)*1000;if(milestone>=1000&&milestone>lastMilestone){lastMilestone=milestone;showReward(milestone)}
+ if(score>highScore){highScore=Math.floor(score);localStorage.setItem('neonHigh',highScore)}
+ updateHud();
+ }
+ camera.position.x+=(player.position.x*.42-camera.position.x)*dt*3;camera.position.y=5.1+(nitroActive?.4:0);camera.position.z=9.6;camera.lookAt(player.position.x*.25,.7,-5);
+ renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+})();
+</script>
+</body>
+</html>
